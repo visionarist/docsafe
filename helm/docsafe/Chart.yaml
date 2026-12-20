@@ -1,0 +1,9 @@
+apiVersion: v2
+name: docsafe
+description: DocSafe web application (Next.js). Supabase is deployed separately.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/visionarist/docsafe
+sources:
+  - https://github.com/visionarist/docsafe

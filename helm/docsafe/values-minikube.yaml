@@ -1,0 +1,18 @@
+# Values for a local minikube cluster next to the local Supabase stack
+# (`supabase start` on the machine that runs minikube). See the README.
+
+image:
+  repository: docsafe-web
+  tag: local
+  # The image is loaded into minikube by hand, never pulled from a registry.
+  pullPolicy: Never
+
+config:
+  # host.minikube.internal is the machine that runs minikube, seen from a pod.
+  supabaseInternalUrl: http://host.minikube.internal:54321
+  smtp:
+    # Mailpit from the local Supabase stack: read the e-mails at
+    # http://127.0.0.1:54324.
+    host: host.minikube.internal
+    port: 54325
+    from: "DocSafe <no-reply@docsafe.test>"

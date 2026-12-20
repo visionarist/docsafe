@@ -1,0 +1,59 @@
+{{- if .Values.dailyReport.enabled }}
+{{- if and (not .Values.existingSecret) (not .Values.secrets.cronSecret) }}
+{{- fail "dailyReport.enabled needs secrets.cronSecret (or CRON_SECRET in existingSecret)" }}
+{{- end }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  # A CronJob name holds 52 characters at most.
+  name: {{ include "docsafe.fullname" . | trunc 39 | trimSuffix "-" }}-daily-report
+  labels:
+    {{- include "docsafe.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.dailyReport.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: {{ include "docsafe.name" . }}-daily-report
+            app.kubernetes.io/instance: {{ .Release.Name }}
+        spec:
+          restartPolicy: Never
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          containers:
+            - name: daily-report
+              # The app image is reused for its Node.js runtime: no extra image.
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command:
+                - node
+                - -e
+                - |
+                  fetch(process.env.TARGET_URL, {
+                    headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+                  })
+                    .then(async (res) => {
+                      console.log(res.status, await res.text());
+                      if (!res.ok) process.exit(1);
+                    })
+                    .catch((err) => {
+                      console.error(err);
+                      process.exit(1);
+                    });
+              env:
+                - name: TARGET_URL
+                  value: "http://{{ include "docsafe.fullname" . }}:{{ .Values.service.port }}/api/cron/daily-report"
+                - name: CRON_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ include "docsafe.secretName" . }}
+                      key: CRON_SECRET
+{{- end }}

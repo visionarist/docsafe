@@ -1,0 +1,98 @@
+# Default values for the DocSafe chart.
+#
+# The chart deploys the web application only. It needs a Supabase project
+# (hosted or self-hosted) with the migrations from supabase/migrations applied.
+#
+# Settings prefixed NEXT_PUBLIC_ (Supabase URL and anon key, site URL, product
+# name, ...) are not here on purpose: Next.js compiles them into the image, so
+# they are chosen with --build-arg when the image is built. See the README.
+
+replicaCount: 1
+
+image:
+  repository: docsafe-web
+  tag: local
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+config:
+  # Address the server uses to reach Supabase when the public URL compiled into
+  # the image does not lead to Supabase from inside the cluster (for example a
+  # Supabase stack running on the machine that hosts minikube). Leave empty
+  # when the public URL works from the pods (hosted Supabase, public ingress).
+  supabaseInternalUrl: ""
+  # Close public sign-up once your organization exists.
+  disableSignup: false
+  # Ask search engines not to index this instance.
+  disableIndexing: false
+  # Outgoing e-mail. Without host and from, notification e-mails are skipped.
+  smtp:
+    host: ""
+    port: 587
+    from: ""
+    user: ""
+    # "true" = implicit TLS (port 465). Empty lets the app decide from the port.
+    secure: ""
+
+# Sensitive settings, stored in a Secret created by the chart.
+secrets:
+  # Supabase service-role key (required).
+  supabaseServiceKey: ""
+  # 64 hex characters (`openssl rand -hex 32`), required. Generate it once and
+  # keep it: losing or changing it makes every uploaded file unreadable.
+  fileEncryptionMasterKey: ""
+  smtpPassword: ""
+  # Bearer token expected by /api/cron/daily-report. Needed by dailyReport.
+  cronSecret: ""
+
+# Use a Secret you manage yourself instead of `secrets` above. It must hold
+# the keys PRIVATE_SUPABASE_SERVICE_KEY and FILE_ENCRYPTION_MASTER_KEY, and may
+# hold SMTP_PASSWORD and CRON_SECRET.
+existingSecret: ""
+
+# Extra environment variables for the app container (list of name/value).
+extraEnv: []
+
+service:
+  type: ClusterIP
+  port: 3000
+
+# Publishes the app through an ingress controller. The host must be the one of
+# NEXT_PUBLIC_SITE_URL, compiled into the image. Example with TLS:
+#   ingress:
+#     enabled: true
+#     className: nginx
+#     hosts:
+#       - host: docsafe.example.com
+#     tls:
+#       - secretName: docsafe-tls
+#         hosts: [docsafe.example.com]
+ingress:
+  enabled: false
+  # Name of the IngressClass; empty uses the cluster's default class.
+  className: ""
+  annotations: {}
+  hosts:
+    - host: docsafe.local
+      # Optional: defaults to the whole site ("/", Prefix).
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Daily activity report e-mail: a CronJob calls /api/cron/daily-report.
+# Requires a cron secret (secrets.cronSecret or CRON_SECRET in existingSecret).
+dailyReport:
+  enabled: false
+  schedule: "0 7 * * *"
+
+resources: {}
+podAnnotations: {}
+podSecurityContext: {}
+securityContext: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,19 @@
+DocSafe is starting. Wait for it to be ready:
+
+  kubectl rollout status deployment/{{ include "docsafe.fullname" . }} --namespace {{ .Release.Namespace }}
+
+{{- if .Values.ingress.enabled }}
+
+It is served through the ingress at:
+{{- range .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}
+{{- end }}
+{{- else }}
+
+Then open it on your machine with a port-forward:
+
+  kubectl port-forward --namespace {{ .Release.Namespace }} service/{{ include "docsafe.fullname" . }} 3000:{{ .Values.service.port }}
+
+and browse to http://localhost:3000. Use the address the image was built with
+(NEXT_PUBLIC_SITE_URL): sign-in links and redirects point to it.
+{{- end }}
