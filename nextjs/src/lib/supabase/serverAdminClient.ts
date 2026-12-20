@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import {Database} from "@/lib/types";
+import {supabaseServerFetch} from "@/lib/supabase/internal-url";
 
 export interface ServerAdminClient {
     rpc: (functionName: string, args?: Record<string, unknown>) => Promise<{ data: any; error: any }>;
@@ -29,6 +30,7 @@ export async function createServerAdminClient(): Promise<ServerAdminClient> {
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.PRIVATE_SUPABASE_SERVICE_KEY!,
         {
+            global: {fetch: supabaseServerFetch()},
             cookies: {
                 getAll: () => [],
                 setAll: () => {},

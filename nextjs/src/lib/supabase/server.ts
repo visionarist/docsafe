@@ -2,6 +2,7 @@ import {createServerClient} from '@supabase/ssr'
 import {cookies} from 'next/headers'
 import {ClientType, SassClient} from "@/lib/supabase/unified";
 import {Database} from "@/lib/types";
+import {supabaseServerFetch} from "@/lib/supabase/internal-url";
 
 export async function createSSRClient() {
     const cookieStore = await cookies()
@@ -10,6 +11,7 @@ export async function createSSRClient() {
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
         {
+            global: {fetch: supabaseServerFetch()},
             cookies: {
                 getAll() {
                     return cookieStore.getAll()
