@@ -36,7 +36,7 @@ jobs:
       IMAGE_REPOSITORY: ${{ vars.IMAGE_REPOSITORY }}
       IMAGE_TAG: ${{ vars.IMAGE_TAG || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # BUILD_IMAGE=false deploys IMAGE_TAG of an image built somewhere else.
       - name: Build and push the image
