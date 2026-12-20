@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep containers away from the Scaleway metadata service, which serves the VM secrets
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# raw/PREROUTING only sees forwarded traffic (containers), never the VM's own requests.
+ExecStart=/bin/sh -c 'iptables -w -t raw -C PREROUTING -d 169.254.42.42 -j DROP 2>/dev/null || iptables -w -t raw -I PREROUTING -d 169.254.42.42 -j DROP'
+
+[Install]
+WantedBy=multi-user.target

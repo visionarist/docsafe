@@ -1,0 +1,42 @@
+# Checks the deployment code without touching any cloud : the Terraform tests
+# replace every provider with a mock.
+name: Check deployment code
+
+on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "helm/**"
+      - ".github/workflows/deploy-checks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "deploy/**"
+      - "helm/**"
+      - ".github/workflows/deploy-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/terraform/scaleway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.7
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - run: terraform test
+
+  scripts-and-chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for script in deploy/scripts/*.sh; do bash -n "$script"; done
+      - run: helm lint helm/docsafe

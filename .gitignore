@@ -1,3 +1,12 @@
 .DS_Store
 .idea/
 **/.env.local
+
+# Terraform : provider binaries, state (it holds secrets) and local settings.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+deploy/terraform/*/backend.tf

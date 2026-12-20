@@ -1,0 +1,84 @@
+# Deploys the app of this repository to Scaleway with deploy/terraform/scaleway :
+# builds its image, shows the Terraform plan, then applies it when you start
+# the "scaleway:deploy" job. Nothing here is specific to an app : every setting
+# is a CI/CD variable (Settings > CI/CD > Variables). deploy/README.md lists them.
+#
+# Copy the deploy/ directory to your repository, then include this file from
+# your .gitlab-ci.yml (or use it as your .gitlab-ci.yml) :
+#
+#   include:
+#     - local: deploy/ci/gitlab/deploy-scaleway.gitlab-ci.yml
+#
+# If your .gitlab-ci.yml declares its own stages, add build, plan and deploy.
+
+stages:
+  - build
+  - plan
+  - deploy
+
+variables:
+  ENVIRONMENT: production
+  APP_NAME: $CI_PROJECT_NAME
+  IMAGE_TAG: $CI_COMMIT_SHA
+  # "false" deploys IMAGE_TAG of an image built somewhere else.
+  BUILD_IMAGE: "true"
+  # The user name of the Scaleway registry.
+  REGISTRY_PUSH_USERNAME: nologin
+
+.scaleway:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+.scaleway:terraform:
+  extends: .scaleway
+  image:
+    name: hashicorp/terraform:1.9.7
+    entrypoint: [""]
+  # The state has no lock : one Terraform job at a time per environment.
+  resource_group: scaleway-$ENVIRONMENT
+  before_script:
+    - apk add --no-cache bash curl jq
+
+scaleway:build:
+  extends: .scaleway
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: /certs
+  # "prepare" gives the job the variables scoped to the environment without
+  # recording a deployment.
+  environment:
+    name: $ENVIRONMENT
+    action: prepare
+  rules:
+    - if: $BUILD_IMAGE == "false"
+      when: never
+    - !reference [.scaleway, rules]
+  before_script:
+    - apk add --no-cache bash jq
+  script:
+    - bash deploy/scripts/build-image.sh
+
+scaleway:plan:
+  extends: .scaleway:terraform
+  stage: plan
+  environment:
+    name: $ENVIRONMENT
+    action: prepare
+  script:
+    - bash deploy/scripts/terraform-scaleway.sh plan
+
+# Plans again, then applies : review the plan of scaleway:plan before you start it.
+scaleway:deploy:
+  extends: .scaleway:terraform
+  stage: deploy
+  environment:
+    name: $ENVIRONMENT
+    url: https://$APP_HOSTNAME
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  script:
+    - bash deploy/scripts/terraform-scaleway.sh apply

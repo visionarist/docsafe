@@ -1,0 +1,80 @@
+# Deploys the app of this repository to Scaleway with deploy/terraform/scaleway :
+# builds its image, then plans or applies the infrastructure that runs it.
+# Nothing here is specific to an app : every setting is a variable or a secret
+# of the GitHub environment you pick. deploy/README.md lists them.
+name: Deploy to Scaleway
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub environment that holds the settings
+        type: environment
+        required: true
+      action:
+        description: plan shows the changes, apply makes them
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions:
+  contents: read
+
+# The state has no lock : one run at a time per environment.
+concurrency:
+  group: deploy-scaleway-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      RUN_MODE: ${{ vars.RUN_MODE }}
+      APP_NAME: ${{ vars.APP_NAME || github.event.repository.name }}
+      IMAGE_REPOSITORY: ${{ vars.IMAGE_REPOSITORY }}
+      IMAGE_TAG: ${{ vars.IMAGE_TAG || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # BUILD_IMAGE=false deploys IMAGE_TAG of an image built somewhere else.
+      - name: Build and push the image
+        if: inputs.action == 'apply' && vars.BUILD_IMAGE != 'false'
+        env:
+          DOCKER_CONTEXT: ${{ vars.DOCKER_CONTEXT }}
+          DOCKERFILE: ${{ vars.DOCKERFILE }}
+          APP_BUILD_ARGS: ${{ vars.APP_BUILD_ARGS }}
+          REGISTRY_PUSH_USERNAME: ${{ vars.REGISTRY_PUSH_USERNAME || 'nologin' }}
+          REGISTRY_PUSH_PASSWORD: ${{ secrets.REGISTRY_PUSH_PASSWORD }}
+        run: bash deploy/scripts/build-image.sh
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.7
+          # The wrapper would add text to the outputs the script reads.
+          terraform_wrapper: false
+
+      - name: Terraform ${{ inputs.action }}
+        env:
+          ACTION: ${{ inputs.action }}
+          APP_HOSTNAME: ${{ vars.APP_HOSTNAME }}
+          APP_PORT: ${{ vars.APP_PORT }}
+          APP_HEALTH_PATH: ${{ vars.APP_HEALTH_PATH }}
+          APP_ENV: ${{ vars.APP_ENV }}
+          APP_SECRET_ENV: ${{ secrets.APP_SECRET_ENV }}
+          APP_SCHEDULED_REQUESTS: ${{ vars.APP_SCHEDULED_REQUESTS }}
+          REGISTRY_PULL_USERNAME: ${{ vars.REGISTRY_PULL_USERNAME }}
+          REGISTRY_PULL_PASSWORD: ${{ secrets.REGISTRY_PULL_PASSWORD }}
+          SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+          SCW_PROJECT_ID: ${{ vars.SCW_PROJECT_ID }}
+          SCW_REGION: ${{ vars.SCW_REGION }}
+          SCW_ZONE: ${{ vars.SCW_ZONE }}
+          STATE_BUCKET: ${{ vars.STATE_BUCKET }}
+          TLS_CERTIFICATE: ${{ secrets.TLS_CERTIFICATE }}
+          TLS_PRIVATE_KEY: ${{ secrets.TLS_PRIVATE_KEY }}
+          CLOUDFLARE_ZONE: ${{ vars.CLOUDFLARE_ZONE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TERRAFORM_VARS: ${{ vars.TERRAFORM_VARS }}
+        run: bash deploy/scripts/terraform-scaleway.sh "$ACTION"

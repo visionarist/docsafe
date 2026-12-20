@@ -1,0 +1,46 @@
+# Copy to terraform.tfvars (ignored by git) and fill in. variables.tf lists
+# every variable. The Scaleway credentials are not variables : export
+# SCW_ACCESS_KEY and SCW_SECRET_KEY before you run Terraform.
+
+run_mode   = "DOCKER_VM" # or "KUBERNETES"
+name       = "my-app"
+project_id = "00000000-0000-0000-0000-000000000000"
+hostname   = "app.example.com"
+
+image_repository = "rg.fr-par.scw.cloud/my-namespace/my-app"
+image_tag        = "1.0.0"
+# A private image : the registry host, its user name ("nologin" at Scaleway)
+# and a credential allowed to pull.
+# registry_server   = "rg.fr-par.scw.cloud"
+# registry_username = "nologin"
+# registry_password = "<secret key of an API key that can read the registry>"
+
+port        = 8080
+health_path = "/healthz"
+
+env = {
+  LOG_LEVEL = "info"
+}
+secret_env = {
+  API_TOKEN = "<secret>"
+}
+
+# HTTP GET requests the deployment sends to the app on a schedule (UTC).
+# scheduled_requests = {
+#   daily-report = { schedule = "0 7 * * *", path = "/api/cron/daily-report", bearer_env = "API_TOKEN" }
+# }
+
+# Your certificate. Without one the app answers with a self-signed
+# certificate, which is enough behind a proxy such as Cloudflare.
+# tls_certificate = <<-EOT
+#   -----BEGIN CERTIFICATE-----
+#   ...
+#   EOT
+# tls_private_key = <<-EOT
+#   ...
+#   EOT
+
+# Let Terraform create the DNS record in a Cloudflare zone. Without it, point
+# the hostname to the public_ip output yourself.
+# cloudflare_zone      = "example.com"
+# cloudflare_api_token = "<token allowed to edit the DNS of the zone>"
