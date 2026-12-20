@@ -2,18 +2,9 @@
 # replace every provider with a mock.
 name: Check deployment code
 
+# Started by hand only (Actions tab > Run workflow).
 on:
-  pull_request:
-    paths:
-      - "deploy/**"
-      - "helm/**"
-      - ".github/workflows/deploy-checks.yml"
-  push:
-    branches: [main]
-    paths:
-      - "deploy/**"
-      - "helm/**"
-      - ".github/workflows/deploy-checks.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

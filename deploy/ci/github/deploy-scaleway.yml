@@ -2,6 +2,9 @@
 # builds its image, then plans or applies the infrastructure that runs it.
 # Nothing here is specific to an app : every setting is a variable or a secret
 # of the GitHub environment you pick. deploy/README.md lists them.
+#
+# Copy the deploy/ directory to your repository, and this file to its
+# .github/workflows/ directory. It only runs when you start it.
 name: Deploy to Scaleway
 
 on:

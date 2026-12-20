@@ -107,9 +107,9 @@ Create a private Object Storage bucket for the state first.
 
 ### GitHub Actions
 
-1. Copy `deploy/` and
-   [`.github/workflows/deploy-scaleway.yml`](../.github/workflows/deploy-scaleway.yml)
-   to your repository.
+1. Copy `deploy/` to your repository, and
+   [`ci/github/deploy-scaleway.yml`](ci/github/deploy-scaleway.yml) to its
+   `.github/workflows/` directory. The workflow never starts by itself.
 2. Create an environment (Settings > Environments), `production` for
    instance, and give it the settings above: secrets for `APP_SECRET_ENV`,
    the `*_PASSWORD`, `SCW_ACCESS_KEY`, `SCW_SECRET_KEY`, `TLS_*` and
